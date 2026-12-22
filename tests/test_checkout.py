@@ -1,5 +1,14 @@
+
 import pytest
+
 from playwright.sync_api import expect
+
+from config import (
+    INVENTORY_URL,
+    CHECKOUT_INFORMATION_URL,
+    CHECKOUT_OVERVIEW_URL,
+    CHECKOUT_COMPLETE_URL
+)
 
 from pages.checkout_page import CheckoutPage
 from pages.cart_page import CartPage
@@ -13,19 +22,21 @@ from test_data.checkout_data import (
     EMPTY_FIRST_NAME,
     EMPTY_LAST_NAME,
     EMPTY_POSTAL_CODE,
+    EXPECTED_PRODUCT_QUANTITY,
+    PRODUCT_INFORMATION_COUNT
 )
+
+from test_data.products_data import MULTIPLE_PRODUCTS_COUNT
 
 
 @pytest.mark.checkout
-def test_tc_checkout_001_able_to_proceed_to_the_order_review_when_user_enters_valid_checkout_information(
+def test_TC_CHECKOUT_001_valid_information_redirects_to_order_review(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -37,24 +48,22 @@ def test_tc_checkout_001_able_to_proceed_to_the_order_review_when_user_enters_va
     checkout_page.click_continue()
 
     expect(
-        products_page.page.get_by_text("Checkout: Overview")
+        checkout_page.checkout_overview_title
     ).to_be_visible()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/checkout-step-two.html"
+        CHECKOUT_OVERVIEW_URL
     )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_002_unable_to_continue_checkout_when_user_leaves_the_first_name_field_empty(
+def test_TC_CHECKOUT_002_empty_first_name_displays_error(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -66,32 +75,28 @@ def test_tc_checkout_002_unable_to_continue_checkout_when_user_leaves_the_first_
     checkout_page.click_continue()
 
     expect(
-        products_page.page.get_by_text(
-            "Error: First Name is required"
-        )
-    ).to_be_visible()
+        checkout_page.error_message
+    ).to_have_text(
+        CheckoutPage.FIRST_NAME_REQUIRED_ERROR
+    )
 
     expect(
-        products_page.page.get_by_text(
-            "Checkout: Your Information"
-        )
+        checkout_page.checkout_information_title
     ).to_be_visible()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/checkout-step-one.html"
+        CHECKOUT_INFORMATION_URL
     )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_003_unable_to_continue_checkout_when_user_leaves_the_last_name_field_empty(
+def test_TC_CHECKOUT_003_empty_last_name_displays_error(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -103,32 +108,28 @@ def test_tc_checkout_003_unable_to_continue_checkout_when_user_leaves_the_last_n
     checkout_page.click_continue()
 
     expect(
-        products_page.page.get_by_text(
-            "Error: Last Name is required"
-        )
-    ).to_be_visible()
+        checkout_page.error_message
+    ).to_have_text(
+        CheckoutPage.LAST_NAME_REQUIRED_ERROR
+    )
 
     expect(
-        products_page.page.get_by_text(
-            "Checkout: Your Information"
-        )
+        checkout_page.checkout_information_title
     ).to_be_visible()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/checkout-step-one.html"
+        CHECKOUT_INFORMATION_URL
     )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_004_unable_to_continue_checkout_when_user_leaves_the_postal_code_field_empty(
+def test_TC_CHECKOUT_004_empty_postal_code_displays_error(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -140,34 +141,32 @@ def test_tc_checkout_004_unable_to_continue_checkout_when_user_leaves_the_postal
     checkout_page.click_continue()
 
     expect(
-        products_page.page.get_by_text(
-            "Error: Postal Code is required"
-        )
-    ).to_be_visible()
+        checkout_page.error_message
+    ).to_have_text(
+        CheckoutPage.POSTAL_CODE_REQUIRED_ERROR
+    )
 
     expect(
-        products_page.page.get_by_text(
-            "Checkout: Your Information"
-        )
+        checkout_page.checkout_information_title
     ).to_be_visible()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/checkout-step-one.html"
+        CHECKOUT_INFORMATION_URL
     )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_005_verify_that_the_order_review_displays_the_selected_product(
+def test_TC_CHECKOUT_005_order_review_displays_selected_product(
     products_page
 ):
-    selected_product = products_page.get_product_information(1)[0]
+    selected_product = products_page.get_product_information(
+        PRODUCT_INFORMATION_COUNT
+    )[0]
 
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -177,26 +176,28 @@ def test_tc_checkout_005_verify_that_the_order_review_displays_the_selected_prod
     checkout_page.enter_postal_code(VALID_POSTAL_CODE)
 
     checkout_page.click_continue()
+
+    expect(
+        checkout_page.checkout_overview_title
+    ).to_be_visible()
 
     order_review_page = OrderReviewPage(products_page.page)
 
-    review_product = order_review_page.get_product_information(1)[0]
+    review_product = order_review_page.get_product_information(
+        PRODUCT_INFORMATION_COUNT
+    )[0]
 
-    assert selected_product["name"] == review_product["name"]
-    assert selected_product["description"] == review_product["description"]
-    assert selected_product["price"] == review_product["price"]
+    assert selected_product == review_product
 
 
 @pytest.mark.checkout
-def test_tc_checkout_006_verify_that_the_product_quantity_on_the_order_review_matches_the_cart(
+def test_TC_CHECKOUT_006_order_review_displays_correct_product_quantity(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -206,26 +207,33 @@ def test_tc_checkout_006_verify_that_the_product_quantity_on_the_order_review_ma
     checkout_page.enter_postal_code(VALID_POSTAL_CODE)
 
     checkout_page.click_continue()
+
+    expect(
+        checkout_page.checkout_overview_title
+    ).to_be_visible()
 
     order_review_page = OrderReviewPage(products_page.page)
 
     quantity = order_review_page.get_first_product_quantity()
 
-    assert quantity == "1"
+    assert quantity == EXPECTED_PRODUCT_QUANTITY
 
 
 @pytest.mark.checkout
-def test_tc_checkout_007_verify_that_all_selected_products_appear_on_the_order_review(
+def test_TC_CHECKOUT_007_order_review_displays_all_selected_products(
     products_page
 ):
-    selected_products = products_page.get_product_information(2)
+    selected_products = products_page.get_product_information(
+        MULTIPLE_PRODUCTS_COUNT
+    )
 
-    products_page.add_multiple_products_to_cart(2)
+    products_page.add_multiple_products_to_cart(
+        MULTIPLE_PRODUCTS_COUNT
+    )
 
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -236,23 +244,27 @@ def test_tc_checkout_007_verify_that_all_selected_products_appear_on_the_order_r
 
     checkout_page.click_continue()
 
+    expect(
+        checkout_page.checkout_overview_title
+    ).to_be_visible()
+
     order_review_page = OrderReviewPage(products_page.page)
 
-    review_products = order_review_page.get_product_information(2)
+    review_products = order_review_page.get_product_information(
+        MULTIPLE_PRODUCTS_COUNT
+    )
 
     assert selected_products == review_products
 
 
 @pytest.mark.checkout
-def test_tc_checkout_008_verify_that_the_order_totals_are_calculated_correctly_on_the_order_review(
+def test_TC_CHECKOUT_008_order_totals_are_calculated_correctly(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -262,6 +274,10 @@ def test_tc_checkout_008_verify_that_the_order_totals_are_calculated_correctly_o
     checkout_page.enter_postal_code(VALID_POSTAL_CODE)
 
     checkout_page.click_continue()
+
+    expect(
+        checkout_page.checkout_overview_title
+    ).to_be_visible()
 
     order_review_page = OrderReviewPage(products_page.page)
 
@@ -274,15 +290,13 @@ def test_tc_checkout_008_verify_that_the_order_totals_are_calculated_correctly_o
 
 
 @pytest.mark.checkout
-def test_tc_checkout_009_able_to_cancel_checkout_when_user_clicks_cancel(
+def test_TC_CHECKOUT_009_cancel_checkout_returns_to_products_page(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -293,25 +307,26 @@ def test_tc_checkout_009_able_to_cancel_checkout_when_user_clicks_cancel(
 
     checkout_page.click_continue()
 
-    order_review_page = OrderReviewPage(products_page.page)
+    expect(
+        checkout_page.checkout_overview_title
+    ).to_be_visible()
 
+    order_review_page = OrderReviewPage(products_page.page)
     order_review_page.cancel_checkout()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/inventory.html"
+        INVENTORY_URL
     )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_010_able_to_complete_the_order_when_user_clicks_finish(
+def test_TC_CHECKOUT_010_finish_button_completes_order(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -322,25 +337,26 @@ def test_tc_checkout_010_able_to_complete_the_order_when_user_clicks_finish(
 
     checkout_page.click_continue()
 
-    order_review_page = OrderReviewPage(products_page.page)
+    expect(
+        checkout_page.checkout_overview_title
+    ).to_be_visible()
 
+    order_review_page = OrderReviewPage(products_page.page)
     order_review_page.finish_checkout()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/checkout-complete.html"
+        CHECKOUT_COMPLETE_URL
     )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_011_verify_that_the_thank_you_message_is_displayed_after_order_completion(
+def test_TC_CHECKOUT_011_order_completion_displays_thank_you_message(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -352,30 +368,27 @@ def test_tc_checkout_011_verify_that_the_thank_you_message_is_displayed_after_or
     checkout_page.click_continue()
 
     order_review_page = OrderReviewPage(products_page.page)
-
     order_review_page.finish_checkout()
 
-    expect(
-        products_page.page.get_by_text(
-            "Thank you for your order!"
-        )
-    ).to_be_visible()
+    order_complete_page = OrderCompletePage(products_page.page)
 
+    expect(
+        order_complete_page.thank_you_message
+    ).to_have_text(
+        OrderCompletePage.THANK_YOU_MESSAGE
+    )
 
 
 @pytest.mark.checkout
-def test_tc_checkout_012_verify_that_the_cart_is_empty_after_order_completion(
+def test_TC_CHECKOUT_012_cart_is_empty_after_order_completion(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
-
-    products_page.page.wait_for_url("**/cart.html")
 
     cart_page = CartPage(products_page.page)
 
-    expect(cart_page.cart_title).to_have_text("Your Cart")
+    expect(cart_page.cart_title).to_be_visible()
 
     cart_page.checkout()
 
@@ -397,28 +410,24 @@ def test_tc_checkout_012_verify_that_the_cart_is_empty_after_order_completion(
 
     products_page.open_cart()
 
-    products_page.page.wait_for_url("**/cart.html")
-
     cart_page = CartPage(products_page.page)
 
-    expect(cart_page.cart_title).to_have_text("Your Cart")
+    expect(cart_page.cart_title).to_be_visible()
+    expect(cart_page.cart_items).to_have_count(0)
 
     cart_products = cart_page.get_product_names()
 
     assert cart_products == []
 
 
-
 @pytest.mark.checkout
-def test_tc_checkout_013_verify_that_the_cart_badge_is_not_displayed_after_order_completion(
+def test_TC_CHECKOUT_013_cart_badge_is_not_displayed_after_order_completion(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -430,11 +439,9 @@ def test_tc_checkout_013_verify_that_the_cart_badge_is_not_displayed_after_order
     checkout_page.click_continue()
 
     order_review_page = OrderReviewPage(products_page.page)
-
     order_review_page.finish_checkout()
 
     order_complete_page = OrderCompletePage(products_page.page)
-
     order_complete_page.back_home()
 
     expect(
@@ -443,15 +450,13 @@ def test_tc_checkout_013_verify_that_the_cart_badge_is_not_displayed_after_order
 
 
 @pytest.mark.checkout
-def test_tc_checkout_014_able_to_return_to_the_products_page_when_user_clicks_back_home_after_order_completion(
+def test_TC_CHECKOUT_014_back_home_returns_to_products_page_after_order_completion(
     products_page
 ):
     products_page.add_product_to_cart()
-
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
-
     cart_page.checkout()
 
     checkout_page = CheckoutPage(products_page.page)
@@ -463,13 +468,11 @@ def test_tc_checkout_014_able_to_return_to_the_products_page_when_user_clicks_ba
     checkout_page.click_continue()
 
     order_review_page = OrderReviewPage(products_page.page)
-
     order_review_page.finish_checkout()
 
     order_complete_page = OrderCompletePage(products_page.page)
-
     order_complete_page.back_home()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/inventory.html"
+        INVENTORY_URL
     )

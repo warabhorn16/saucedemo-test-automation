@@ -1,7 +1,22 @@
+
+# Valid Checkout Information
+
 VALID_FIRST_NAME = "John"
 VALID_LAST_NAME = "Doe"
 VALID_POSTAL_CODE = "10110"
 
+
+# Empty Checkout Information
+
 EMPTY_FIRST_NAME = ""
 EMPTY_LAST_NAME = ""
 EMPTY_POSTAL_CODE = ""
+
+
+# Expected Results
+
+EXPECTED_SINGLE_PRODUCT_COUNT = 1
+EXPECTED_PRODUCT_QUANTITY = "1"
+PRODUCT_INFORMATION_COUNT = 1
+
+EXPECTED_THANK_YOU_MESSAGE = "Thank you for your order!"

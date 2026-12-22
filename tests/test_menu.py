@@ -1,15 +1,27 @@
+
 import pytest
+
 from playwright.sync_api import expect
+
+from config import (
+    INVENTORY_URL,
+    ABOUT_URL,
+    LOGIN_URL
+)
 
 from pages.menu_page import MenuPage
 from pages.login_page import LoginPage
-from pages.products_page import ProductsPage
 from pages.cart_page import CartPage
+
+from test_data.products_data import (
+    EXPECTED_CART_BADGE_AFTER_ADDING_ONE_PRODUCT
+)
 
 
 @pytest.mark.menu
-def test_tc_menu_001_able_to_open_the_side_menu_when_user_clicks_the_menu_button(products_page):
-
+def test_TC_MENU_001_open_side_menu_displays_all_menu_options(
+    products_page
+):
     menu_page = MenuPage(products_page.page)
 
     menu_page.open_menu()
@@ -21,43 +33,43 @@ def test_tc_menu_001_able_to_open_the_side_menu_when_user_clicks_the_menu_button
 
 
 @pytest.mark.menu
-def test_tc_menu_002_able_to_navigate_to_the_products_page_when_user_selects_all_items_from_the_side_menu(products_page):
-
+def test_TC_MENU_002_all_items_navigates_to_products_page(
+    products_page
+):
     menu_page = MenuPage(products_page.page)
 
     menu_page.open_menu()
-
     menu_page.click_all_items()
 
     expect(products_page.products_title).to_be_visible()
     expect(products_page.product_items.first).to_be_visible()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/inventory.html"
+        INVENTORY_URL
     )
 
 
 @pytest.mark.menu
-def test_tc_menu_003_able_to_navigate_to_the_about_page_when_user_selects_about_from_the_side_menu(products_page):
-
+def test_TC_MENU_003_about_navigates_to_about_page(
+    products_page
+):
     menu_page = MenuPage(products_page.page)
 
     menu_page.open_menu()
-
     menu_page.click_about()
 
     expect(products_page.page).to_have_url(
-        "https://saucelabs.com/"
+        ABOUT_URL
     )
 
 
 @pytest.mark.menu
-def test_tc_menu_004_able_to_log_out_when_user_selects_logout_from_the_side_menu(products_page):
-
+def test_TC_MENU_004_logout_returns_user_to_login_page(
+    products_page
+):
     menu_page = MenuPage(products_page.page)
 
     menu_page.open_menu()
-
     menu_page.click_logout()
 
     login_page = LoginPage(products_page.page)
@@ -67,21 +79,23 @@ def test_tc_menu_004_able_to_log_out_when_user_selects_logout_from_the_side_menu
     expect(login_page.login_button).to_be_visible()
 
     expect(products_page.page).to_have_url(
-        "https://www.saucedemo.com/"
+        LOGIN_URL
     )
 
 
 @pytest.mark.menu
-def test_tc_menu_005_able_to_reset_the_application_state_when_user_selects_reset_app_state_from_the_side_menu(products_page):
-
+def test_TC_MENU_005_reset_app_state_clears_cart_items_and_badge(
+    products_page
+):
     products_page.add_product_to_cart()
 
-    expect(products_page.cart_badge).to_have_text("1")
+    expect(products_page.cart_badge).to_have_text(
+        EXPECTED_CART_BADGE_AFTER_ADDING_ONE_PRODUCT
+    )
 
     menu_page = MenuPage(products_page.page)
 
     menu_page.open_menu()
-
     menu_page.click_reset_app_state()
 
     expect(products_page.cart_badge).not_to_be_visible()
@@ -90,4 +104,4 @@ def test_tc_menu_005_able_to_reset_the_application_state_when_user_selects_reset
 
     cart_page = CartPage(products_page.page)
 
-    expect(cart_page.cart_product_names).to_have_count(0)
+    expect(cart_page.cart_items).to_have_count(0)

@@ -1,71 +1,107 @@
+
 from playwright.sync_api import Page
+
 from pages.base_page import BasePage
 
 
 class OrderReviewPage(BasePage):
+
+    # Button Names
+    CANCEL_BUTTON = "Cancel"
+    FINISH_BUTTON = "Finish"
+
+    # Currency
+    CURRENCY_SYMBOL = "$"
+
+    # Selectors
+    PRODUCT_ITEM_SELECTOR = ".cart_item"
+    PRODUCT_NAME_SELECTOR = '[data-test="inventory-item-name"]'
+    PRODUCT_DESCRIPTION_SELECTOR = '[data-test="inventory-item-desc"]'
+    PRODUCT_PRICE_SELECTOR = '[data-test="inventory-item-price"]'
+    PRODUCT_QUANTITY_SELECTOR = '[data-test="item-quantity"]'
+
+    ITEM_TOTAL_SELECTOR = '[data-test="subtotal-label"]'
+    TAX_SELECTOR = '[data-test="tax-label"]'
+    TOTAL_SELECTOR = '[data-test="total-label"]'
+
     def __init__(self, page: Page):
         super().__init__(page)
 
-        self.product_items = page.locator(".cart_item")
-
-        self.product_names = page.locator(
-            '[data-test="inventory-item-name"]'
+        # Product Locators
+        self.product_items = page.locator(
+            self.PRODUCT_ITEM_SELECTOR
         )
 
-        self.product_descriptions = page.locator(
-            '[data-test="inventory-item-desc"]'
+        self.product_names = self.product_items.locator(
+            self.PRODUCT_NAME_SELECTOR
         )
 
-        self.product_prices = page.locator(
-            '[data-test="inventory-item-price"]'
+        self.product_descriptions = self.product_items.locator(
+            self.PRODUCT_DESCRIPTION_SELECTOR
         )
 
-        self.product_quantities = page.locator(
-            '[data-test="item-quantity"]'
+        self.product_prices = self.product_items.locator(
+            self.PRODUCT_PRICE_SELECTOR
         )
 
+        self.product_quantities = self.product_items.locator(
+            self.PRODUCT_QUANTITY_SELECTOR
+        )
+
+        # Order Summary Locators
         self.item_total = page.locator(
-            '[data-test="subtotal-label"]'
+            self.ITEM_TOTAL_SELECTOR
         )
 
         self.tax = page.locator(
-            '[data-test="tax-label"]'
+            self.TAX_SELECTOR
         )
 
         self.total = page.locator(
-            '[data-test="total-label"]'
+            self.TOTAL_SELECTOR
         )
 
+        # Checkout Locators
         self.cancel_button = page.get_by_role(
             "button",
-            name="Cancel"
+            name=self.CANCEL_BUTTON
         )
 
         self.finish_button = page.get_by_role(
             "button",
-            name="Finish"
+            name=self.FINISH_BUTTON
         )
 
-    def cancel_checkout(self):
-        self.cancel_button.click()
+    # Checkout Actions
 
-    def finish_checkout(self):
-        self.finish_button.click()
+    def cancel_checkout(self) -> None:
+        self.click(self.cancel_button)
 
-    def get_product_information(self, count):
+    def finish_checkout(self) -> None:
+        self.click(self.finish_button)
+
+    # Product Information
+
+    def get_product_information(
+        self,
+        count: int
+    ) -> list[dict[str, str]]:
+
         review_products = []
+        products = self.product_items.all()
 
-        for product in self.product_items.all()[:count]:
+        for product in products[:count]:
+
             product_name = product.locator(
-                '[data-test="inventory-item-name"]'
+                self.PRODUCT_NAME_SELECTOR
             ).inner_text()
 
             product_description = product.locator(
-                '[data-test="inventory-item-desc"]'
+                self.PRODUCT_DESCRIPTION_SELECTOR
             ).inner_text()
 
             product_price = product.locator(
-                '[data-test="inventory-item-price"]'
+                self.PRODUCT_PRICE_SELECTOR
             ).inner_text()
 
             review_products.append({
@@ -76,21 +112,40 @@ class OrderReviewPage(BasePage):
 
         return review_products
 
-    def get_first_product_quantity(self):
+    def get_first_product_quantity(self) -> str:
         return self.product_quantities.first.inner_text()
 
-    def get_order_totals(self):
-        item_total = self.item_total.inner_text()
-        tax = self.tax.inner_text()
-        total = self.total.inner_text()
+    # Order Totals
 
-        item_total = float(item_total.split("$")[1])
-        tax = float(tax.split("$")[1])
-        total = float(total.split("$")[1])
+    def get_order_totals(self) -> dict[str, float]:
+
+        item_total_text = self.get_text(self.item_total)
+        tax_text = self.get_text(self.tax)
+        total_text = self.get_text(self.total)
+
+        item_total = float(
+            item_total_text.replace(
+                self.CURRENCY_SYMBOL,
+                ""
+            ).split()[-1]
+        )
+
+        tax = float(
+            tax_text.replace(
+                self.CURRENCY_SYMBOL,
+                ""
+            ).split()[-1]
+        )
+
+        total = float(
+            total_text.replace(
+                self.CURRENCY_SYMBOL,
+                ""
+            ).split()[-1]
+        )
 
         return {
             "item_total": item_total,
             "tax": tax,
             "total": total
         }
-    

@@ -1,21 +1,37 @@
 
 import pytest
+
+from decimal import Decimal
+
 from playwright.sync_api import expect
+
+from config import CART_URL
 
 from pages.cart_page import CartPage
 from pages.product_detail_page import ProductDetailPage
 
+from test_data.products_data import (
+    EXPECTED_PRODUCT_COUNT,
+    MULTIPLE_PRODUCTS_COUNT,
+    EXPECTED_CART_BADGE_AFTER_ADDING_ONE_PRODUCT,
+    EXPECTED_CART_BADGE_AFTER_ADDING_TWO_PRODUCTS,
+    EXPECTED_CART_BADGE_AFTER_REMOVING_ONE_PRODUCT
+)
+
 
 @pytest.mark.products
-def test_tc_product_001_verify_that_products_are_displayed_on_the_products_page_after_successful_login(
+def test_TC_PRODUCT_001_products_page_displays_all_products_after_login(
     products_page
 ):
     expect(products_page.products_title).to_be_visible()
-    expect(products_page.product_items).to_have_count(6)
+
+    expect(products_page.product_items).to_have_count(
+        EXPECTED_PRODUCT_COUNT
+    )
 
 
 @pytest.mark.products
-def test_tc_product_002_verify_that_each_product_displays_its_name_description_price_and_image(
+def test_TC_PRODUCT_002_each_product_displays_name_description_price_and_image(
     products_page
 ):
     product_count = products_page.product_items.count()
@@ -39,7 +55,7 @@ def test_tc_product_002_verify_that_each_product_displays_its_name_description_p
 
 
 @pytest.mark.products
-def test_tc_product_003_able_to_sort_products_by_name_in_ascending_order_when_user_selects_name_a_to_z(
+def test_TC_PRODUCT_003_sort_products_by_name_ascending(
     products_page
 ):
     products_page.sort_by_name_ascending()
@@ -51,7 +67,7 @@ def test_tc_product_003_able_to_sort_products_by_name_in_ascending_order_when_us
 
 
 @pytest.mark.products
-def test_tc_product_004_able_to_sort_products_by_name_in_descending_order_when_user_selects_name_z_to_a(
+def test_TC_PRODUCT_004_sort_products_by_name_descending(
     products_page
 ):
     products_page.sort_by_name_descending()
@@ -63,13 +79,13 @@ def test_tc_product_004_able_to_sort_products_by_name_in_descending_order_when_u
 
 
 @pytest.mark.products
-def test_tc_product_005_able_to_sort_products_by_price_in_ascending_order_when_user_selects_price_low_to_high(
+def test_TC_PRODUCT_005_sort_products_by_price_ascending(
     products_page
 ):
     products_page.sort_by_price_ascending()
 
     actual_prices = [
-        float(price.replace("$", ""))
+        Decimal(price.replace("$", ""))
         for price in products_page.product_prices.all_text_contents()
     ]
 
@@ -79,13 +95,13 @@ def test_tc_product_005_able_to_sort_products_by_price_in_ascending_order_when_u
 
 
 @pytest.mark.products
-def test_tc_product_006_able_to_sort_products_by_price_in_descending_order_when_user_selects_price_high_to_low(
+def test_TC_PRODUCT_006_sort_products_by_price_descending(
     products_page
 ):
     products_page.sort_by_price_descending()
 
     actual_prices = [
-        float(price.replace("$", ""))
+        Decimal(price.replace("$", ""))
         for price in products_page.product_prices.all_text_contents()
     ]
 
@@ -95,7 +111,7 @@ def test_tc_product_006_able_to_sort_products_by_price_in_descending_order_when_
 
 
 @pytest.mark.products
-def test_tc_product_007_able_to_add_a_product_to_the_cart_when_user_clicks_add_to_cart(
+def test_TC_PRODUCT_007_add_product_to_cart(
     products_page
 ):
     product_name = products_page.add_product_to_cart()
@@ -103,22 +119,35 @@ def test_tc_product_007_able_to_add_a_product_to_the_cart_when_user_clicks_add_t
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
+
+    expect(cart_page.cart_title).to_be_visible()
+    expect(cart_page.cart_items).to_have_count(1)
+
     cart_product_names = cart_page.get_product_names()
 
     assert product_name in cart_product_names
 
 
 @pytest.mark.products
-def test_tc_product_008_able_to_add_multiple_products_to_the_cart_when_user_clicks_add_to_cart_for_each_product(
+def test_TC_PRODUCT_008_add_multiple_products_to_cart(
     products_page
 ):
     selected_product_names = (
-        products_page.add_multiple_products_to_cart(2)
+        products_page.add_multiple_products_to_cart(
+            MULTIPLE_PRODUCTS_COUNT
+        )
     )
 
     products_page.open_cart()
 
     cart_page = CartPage(products_page.page)
+
+    expect(cart_page.cart_title).to_be_visible()
+
+    expect(cart_page.cart_items).to_have_count(
+        MULTIPLE_PRODUCTS_COUNT
+    )
+
     cart_product_names = cart_page.get_product_names()
 
     assert all(
@@ -128,7 +157,7 @@ def test_tc_product_008_able_to_add_multiple_products_to_the_cart_when_user_clic
 
 
 @pytest.mark.products
-def test_tc_product_009_verify_that_the_add_to_cart_button_changes_to_remove_after_a_product_is_added(
+def test_TC_PRODUCT_009_add_to_cart_button_changes_to_remove(
     products_page
 ):
     remove_button = (
@@ -139,22 +168,19 @@ def test_tc_product_009_verify_that_the_add_to_cart_button_changes_to_remove_aft
 
 
 @pytest.mark.products
-def test_tc_product_010_able_to_remove_a_product_from_the_cart_when_user_clicks_remove_on_the_products_page(
-    products_page
+def test_TC_PRODUCT_010_remove_product_from_cart_on_products_page(
+    page, products_page
 ):
     product_name = products_page.add_product_to_cart()
 
     products_page.remove_product_from_cart()
     products_page.open_cart()
 
-    products_page.page.wait_for_url("**/cart.html")
+    expect(page).to_have_url(CART_URL)
 
-    cart_page = CartPage(products_page.page)
+    cart_page = CartPage(page)
 
-    expect(cart_page.cart_title).to_have_text(
-        "Your Cart",
-        timeout=5000
-    )
+    expect(cart_page.cart_title).to_be_visible()
 
     cart_product_names = cart_page.get_product_names()
 
@@ -162,7 +188,7 @@ def test_tc_product_010_able_to_remove_a_product_from_the_cart_when_user_clicks_
 
 
 @pytest.mark.products
-def test_tc_product_011_able_to_open_the_cart_page_when_user_clicks_the_cart_icon(
+def test_TC_PRODUCT_011_cart_icon_opens_cart_page(
     products_page
 ):
     products_page.open_cart()
@@ -173,27 +199,35 @@ def test_tc_product_011_able_to_open_the_cart_page_when_user_clicks_the_cart_ico
 
 
 @pytest.mark.products
-def test_tc_product_012_verify_that_the_cart_badge_displays_the_correct_item_count_after_products_are_added(
+def test_TC_PRODUCT_012_cart_badge_displays_correct_count_after_adding_products(
     products_page
 ):
-    products_page.add_multiple_products_to_cart(2)
+    products_page.add_multiple_products_to_cart(
+        MULTIPLE_PRODUCTS_COUNT
+    )
 
-    expect(products_page.cart_badge).to_have_text("2")
+    expect(products_page.cart_badge).to_have_text(
+        EXPECTED_CART_BADGE_AFTER_ADDING_TWO_PRODUCTS
+    )
 
 
 @pytest.mark.products
-def test_tc_product_013_verify_that_the_cart_badge_updates_correctly_after_a_product_is_removed(
+def test_TC_PRODUCT_013_cart_badge_updates_after_removing_a_product(
     products_page
 ):
-    products_page.add_multiple_products_to_cart(2)
+    products_page.add_multiple_products_to_cart(
+        MULTIPLE_PRODUCTS_COUNT
+    )
 
-    products_page.remove_buttons.first.click()
+    products_page.remove_product_from_cart()
 
-    expect(products_page.cart_badge).to_have_text("1")
+    expect(products_page.cart_badge).to_have_text(
+        EXPECTED_CART_BADGE_AFTER_REMOVING_ONE_PRODUCT
+    )
 
 
 @pytest.mark.products
-def test_tc_product_014_able_to_open_a_product_detail_page_when_user_clicks_a_product_name_or_image(
+def test_TC_PRODUCT_014_product_name_opens_product_detail_page(
     products_page
 ):
     selected_product_name = products_page.open_product_detail()
@@ -205,7 +239,7 @@ def test_tc_product_014_able_to_open_a_product_detail_page_when_user_clicks_a_pr
 
 
 @pytest.mark.products
-def test_tc_product_015_verify_that_the_product_detail_page_displays_the_selected_product_information_correctly(
+def test_TC_PRODUCT_015_product_detail_displays_correct_product_information(
     products_page
 ):
     selected_products = products_page.get_product_information(1)
@@ -230,11 +264,13 @@ def test_tc_product_015_verify_that_the_product_detail_page_displays_the_selecte
         == product_detail_page.get_product_price()
     )
 
-    expect(product_detail_page.get_product_image()).to_be_visible()
+    expect(
+        product_detail_page.get_product_image()
+    ).to_be_visible()
 
 
 @pytest.mark.products
-def test_tc_product_016_able_to_add_a_product_to_the_cart_from_the_detail_page_when_user_clicks_add_to_cart(
+def test_TC_PRODUCT_016_add_product_to_cart_from_detail_page(
     products_page
 ):
     products_page.open_product_detail()
@@ -242,11 +278,13 @@ def test_tc_product_016_able_to_add_a_product_to_the_cart_from_the_detail_page_w
     product_detail_page = ProductDetailPage(products_page.page)
     product_detail_page.add_to_cart()
 
-    expect(products_page.cart_badge).to_have_text("1")
+    expect(products_page.cart_badge).to_have_text(
+        EXPECTED_CART_BADGE_AFTER_ADDING_ONE_PRODUCT
+    )
 
 
 @pytest.mark.products
-def test_tc_product_017_able_to_return_to_the_products_page_when_user_clicks_back_to_products(
+def test_TC_PRODUCT_017_back_to_products_returns_to_products_page(
     products_page
 ):
     products_page.open_product_detail()
@@ -258,7 +296,7 @@ def test_tc_product_017_able_to_return_to_the_products_page_when_user_clicks_bac
 
 
 @pytest.mark.products
-def test_tc_product_018_able_to_remove_a_product_from_the_cart_from_the_detail_page_when_user_clicks_remove(
+def test_TC_PRODUCT_018_remove_product_from_cart_on_detail_page(
     products_page
 ):
     products_page.open_product_detail()

@@ -2,6 +2,8 @@
 import pytest
 from pathlib import Path
 
+from config import BASE_URL
+
 from pages.login_page import LoginPage
 from pages.products_page import ProductsPage
 
@@ -13,14 +15,14 @@ from test_data.login_data import (
 
 @pytest.fixture
 def login_page(page):
-    page.goto("https://www.saucedemo.com/")
+    page.goto(BASE_URL)
 
     return LoginPage(page)
 
 
 @pytest.fixture
 def products_page(page):
-    page.goto("https://www.saucedemo.com/")
+    page.goto(BASE_URL)
 
     login_page = LoginPage(page)
     login_page.login(
@@ -59,5 +61,6 @@ def pytest_runtest_makereport(item, call):
             full_page=True
         )
         print(f"\nFailure screenshot saved: {screenshot_path}")
+
     except Exception as exc:
         print(f"\nCould not save failure screenshot: {exc}")
